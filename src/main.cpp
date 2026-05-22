@@ -1,18 +1,53 @@
 #include <Arduino.h>
 
-// put function declarations here:
-int myFunction(int, int);
+#include "config.h"
+#include "led_controller.h"
+#include "touch_handler.h"
+#include "state_machine.h"
+#include "web_server.h"
+#include "power_manager.h"
+#include "mesh_manager.h"
 
 void setup() {
-  // put your setup code here, to run once:
-  int result = myFunction(2, 3);
+#if DEBUG
+  Serial.begin(115200);
+  delay(200);
+  Serial.println("\n[TableCall] boot");
+#endif
+
+  led::begin();        // strip RGBW
+  touch::begin();      // GPIO4 (D2 sulla serigrafia XIAO, RTC-capable)
+  power::begin();
+  state::begin();      // imposta stato 0 + pattern iniziale
+  mesh::begin();       // stub Phase 2
+  web::begin();        // SoftAP + dashboard
+
+#if DEBUG
+  Serial.println("[TableCall] ready");
+#endif
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
-}
+  // 1) Eventi touch -> dispatch alla macchina a stati
+  TouchEvent ev = touch::poll();
+  switch (ev) {
+    case TouchEvent::Tap:       state::onTap();       break;
+    case TouchEvent::LongPress: state::onLongPress(); break;
+    case TouchEvent::None: default:                   break;
+  }
 
-// put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
+  // 2) Web (richieste HTTP) e mesh (stub)
+  web::handle();
+  mesh::update();
+
+  // 3) Rendering LED (non bloccante, usa millis())
+  led::update();
+
+  // 4) Spegnimento richiesto da /off?
+  if (power::sleepPending()) {
+    delay(100);          // lascia chiudere la connessione TCP
+    power::sleepNow();   // non ritorna
+  }
+
+  delay(5);              // pacing del loop
 }
