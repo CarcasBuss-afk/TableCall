@@ -2,6 +2,7 @@
 #include "led_controller.h"
 #include "state_machine.h"
 #include "web_server.h"
+#include "mesh_manager.h"
 #include "config.h"
 
 namespace power {
@@ -37,9 +38,12 @@ void sleepNow() {
   Serial.flush();
 #endif
 
-  // Spegni LED + WiFi: la lampada appare "spenta" all'utente.
+  // Spegni LED + mesh + WiFi: la lampada appare "spenta" all'utente.
+  // mesh::pause() PRIMA di web::pause() perche' deinit ESP-NOW prima di
+  // togliere la radio WiFi.
   led::clear();
   delay(50);
+  mesh::pause();
   web::pause();
 
   // Clock down SOLO ora che WiFi e' giu'.
@@ -65,8 +69,11 @@ void sleepNow() {
   Serial.println("[power] wake from standby");
 #endif
 
-  // Riaccendi WiFi + stato 0 (luce calda).
+  // Riaccendi WiFi + mesh + stato 0 (luce calda).
+  // Ordine: web::resume() porta su WiFi.mode(AP_STA); mesh::resume() poi
+  // ri-inizializza ESP-NOW (e re-elegge il master via heartbeat).
   web::resume();
+  mesh::resume();
   state::setState(TableState::Idle);
   s_pending = false;
 }

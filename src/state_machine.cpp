@@ -49,6 +49,13 @@ static void applyVisuals() {
     case TableState::ToReset:
       led::setPattern(LedPattern::Breath, Adafruit_NeoPixel::Color(COLOR_CYAN));
       break;
+
+    case TableState::InService:
+      // Visivamente identico a stato 0/2 (luce calda fissa). Distinzione
+      // interna: il prossimo tap del cliente porta a CallGeneric (4),
+      // non a CallService (1) ne' CallOrder (3).
+      led::setPattern(LedPattern::Solid, Adafruit_NeoPixel::Color(COLOR_WARM));
+      break;
   }
 }
 
@@ -97,8 +104,9 @@ void setQueuePosition(uint8_t p) {
 // Tap breve del cliente: significato dipende dallo stato corrente.
 void onTap() {
   switch (s_state) {
-    case TableState::Idle:        setState(TableState::CallService); break;
-    case TableState::Browsing:    setState(TableState::CallOrder);   break;
+    case TableState::Idle:        setState(TableState::CallService); break;  // arrivo cliente
+    case TableState::Browsing:    setState(TableState::CallOrder);   break;  // pronto a ordinare
+    case TableState::InService:   setState(TableState::CallGeneric); break;  // chiamata durante il pasto
     case TableState::CallService:                                    break;
     case TableState::CallOrder:                                      break;
     case TableState::CallGeneric:                                    break;

@@ -19,8 +19,8 @@ void setup() {
   touch::begin();      // GPIO4 (D2 sulla serigrafia XIAO, RTC-capable)
   power::begin();
   state::begin();      // imposta stato 0 + pattern iniziale
-  mesh::begin();       // stub Phase 2
-  web::begin();        // SoftAP + dashboard
+  mesh::begin();       // init WiFi (AP_STA) + ESP-NOW + heartbeat
+  web::begin();        // registra route HTTP (AP attivato solo se master eletto)
 
 #if DEBUG
   Serial.println("[TableCall] ready");
@@ -36,7 +36,7 @@ void loop() {
     case TouchEvent::None: default:                   break;
   }
 
-  // 2) Web (richieste HTTP) e mesh (stub)
+  // 2) Web (richieste HTTP) e mesh (heartbeat + elezione)
   web::handle();
   mesh::update();
 

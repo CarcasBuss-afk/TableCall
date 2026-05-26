@@ -10,8 +10,8 @@
 
 // ── GPIO ────────────────────────────────────────────────────────────────────
 #define LED_PIN          8        // dato WS2812B (via 74AHCT125 + 330Ω)
-#define TOUCH_PIN        4        // TTP223 OUT — D2 sulla serigrafia XIAO = GPIO4 (RTC-capable)
-#define BAT_ADC_PIN      3        // riservato per futura lettura batteria (non usato ora)
+#define TOUCH_PIN        6        // TTP223 OUT — D4 sulla serigrafia XIAO = GPIO6 (NON RTC, ok perche' non usiamo sleep API)
+#define BAT_ADC_PIN      4        // riservato per futura lettura batteria — GPIO4 (D2) libero, RTC+ADC capable
 
 // ── LED STRIP (Adafruit NeoPixel, RGBW) ─────────────────────────────────────
 #define NUM_LEDS         16
@@ -44,3 +44,23 @@
 #define WIFI_PASSWORD    "12345678"
 #define WIFI_CHANNEL     1        // canale fisso condiviso da tutte le lampade
 #define HTTP_PORT        80
+
+// ── MESH (ESP-NOW) ──────────────────────────────────────────────────────────
+// Numero del tavolo. Definito a build-time via -DTABLE_NUMBER=N in platformio.ini
+// per ogni env (t1..t6). Il fallback a 0 segnala una lampada non configurata.
+#ifndef TABLE_NUMBER
+  #define TABLE_NUMBER   0
+#endif
+
+#define HEARTBEAT_INTERVAL_MS    1000   // broadcast del proprio stato (failover veloce)
+#define PEER_TIMEOUT_MS          3000   // oltre = lampada considerata offline
+#define MASTER_TIMEOUT_MS        3000   // oltre senza heartbeat master = rielezione
+#define MASTER_ELECTION_QUIET_MS 3000   // attesa al boot prima di proporsi master
+#define MAX_PEERS                12     // upper bound della tabella peer (6 lampade + margine)
+
+// NB: l'idea di forzare un BSSID condiviso fra tutte le lampade e' stata
+// rimossa. Causava conflitti al boot della seconda lampada perche' due chip
+// fisicamente diversi configurati con lo stesso MAC dell'AP fanno guai a
+// livello driver WiFi (probe response duplicate, ack ambigue). Ogni lampada
+// usa il proprio BSSID di default univoco; il telefono potra' dover toccare
+// di nuovo "TableCall" al cambio master, accettabile per Phase 2a.
